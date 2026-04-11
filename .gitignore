@@ -1,0 +1,47 @@
+# Node
+node_modules/
+dashboard/node_modules/
+dist/
+dashboard/dist/
+
+# Lock files (keep package-lock.json)
+*.log
+npm-debug.log*
+
+# .NET build output
+src/**/bin/
+src/**/obj/
+tests/**/bin/
+tests/**/obj/
+*.user
+*.suo
+
+# SQLite DB (runtime artifact)
+*.db
+*.db-shm
+*.db-wal
+
+# OS
+.DS_Store
+Thumbs.db
+
+# VS / Rider
+.vs/
+.idea/
+*.sln.DotSettings.user
+
+# Azure publish profiles
+*.pubxml
+*.pubxml.user
+
+# Lock file (dashboard state writer)
+dashboard/public/state.json.lock
+dashboard/public/state.json.tmp
+
+# Test results / screenshots (generated at runtime)
+tests/MiniTask.E2ETests/test-results/
+tests/MiniTask.E2ETests/playwright-results.json
+tests/MiniTask.E2ETests/playwright-junit.xml
+
+# Claude plan files (local only)
+.claude/plans/

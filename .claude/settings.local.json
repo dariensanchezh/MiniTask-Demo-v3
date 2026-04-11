@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(npm run:*)",
+      "mcp__Claude_Preview__preview_start",
+      "mcp__azure-devops__repo_get_repo_by_name_or_id",
+      "mcp__azure-devops__work_list_iterations",
+      "mcp__azure-devops__core_list_projects",
+      "WebFetch(domain:app-minitask-v3.azurewebsites.net)",
+      "mcp__azure-devops__repo_list_repos_by_project",
+      "Bash(pwsh D:/IA/MiniTask-Demo-v3/dashboard/scripts/update-state.ps1 -Action gate -GateKey GATE_0 -GateStatus blocked -VerifiedBy supervisor -Agent supervisor -ActivityDescription \"GATE 0 BLOQUEADO — proyecto MiniTask-Demo-v3 no existe en ADO. App Service ECONNREFUSED.\" -BlockedReason \"Proyecto ADO y App Service no existen aun\" -ActiveSprint 1 -CriterionId G0_APP_RUNNING -CriterionMet $false)",
+      "Bash(pwsh D:/IA/MiniTask-Demo-v3/dashboard/scripts/update-state.ps1 -Action gate -GateKey GATE_0 -GateStatus blocked -VerifiedBy supervisor -Agent supervisor -ActivityDescription \"GATE 0 BLOQUEADO — proyecto MiniTask-Demo-v3 no existe en ADO. App Service ECONNREFUSED.\" -BlockedReason \"Proyecto ADO y App Service no existen aun\" -ActiveSprint 1)"
+    ]
+  }
+}

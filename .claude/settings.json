@@ -1,0 +1,119 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "$d=$input|ConvertFrom-Json;$c=$d.tool_input.command;if($c -match 'git\\s+commit|git\\s+push'){$b=git branch --show-current 2>$null;if($b -eq 'main' -or $b -eq 'develop'){@{continue=$false;stopReason=\"ERROR: No commits/push directos a '$b'. El equipo sintetico trabaja en ramas feature/*\"}|ConvertTo-Json -Compress;exit 1}}",
+            "statusMessage": "Verificando rama git — solo feature/* permitido..."
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__azure-devops__repo_create_pull_request",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "$d=$input|ConvertFrom-Json; $branch=$d.tool_input.sourceRefName -replace 'refs/heads/',''; $PAT=[System.Environment]::GetEnvironmentVariable('AZURE_DEVOPS_EXT_PAT'); $b64=[Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes(':'+$PAT)); $headers=@{Authorization=\"Basic $b64\"}; try { $null=Invoke-RestMethod -Uri \"https://dev.azure.com/QUISIT/MiniTask-Demo-v3/_apis/git/repositories/{{REPO_GUID}}/_apis/git/items?path=/tests/MiniTask.E2ETests/specs/smoke.spec.ts&versionDescriptor.version=$branch&versionDescriptor.versionType=branch&api-version=7.0\" -Headers $headers -Method Get -ErrorAction Stop; @{}|ConvertTo-Json -Compress } catch { @{continue=$false;stopReason=\"GATE 2 BLOQUEADO: smoke.spec.ts no encontrado en la rama '$branch'. El dev-agent debe crear los tests E2E antes de abrir el PR.\"}|ConvertTo-Json -Compress; exit 1 }",
+            "statusMessage": "GATE 2 — verificando smoke.spec.ts en el repo remoto..."
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__azure-devops__wit_update_work_item",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "$d=$input|ConvertFrom-Json; $fields=$d.tool_input.fields; $state=$null; if($fields.'System.State'){$state=$fields.'System.State'}; if($state -eq 'Closed'){@{continue=$false;stopReason='REGLA VIOLADA: Solo el supervisor puede marcar US como Closed. El ciclo es: New -> Active (dev-agent) -> Resolved (code-review) -> Closed (supervisor).'}|ConvertTo-Json -Compress; exit 1}",
+            "statusMessage": "Verificando transicion de estado — solo supervisor puede cerrar..."
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "$d=$input|ConvertFrom-Json; $cmd=$d.tool_input.command; $out=$d.tool_response.output; if($cmd -match 'git.*push' -and ($out -match 'error|denied|rejected|could not read|fatal' -or [string]::IsNullOrWhiteSpace($out))){@{systemMessage=\"ATENCION: git push pudo haber fallado o no produjo output. Verificar con repo_get_branch_by_name que el objectId del remote coincide con el commit local antes de continuar.\"}|ConvertTo-Json -Compress}",
+            "statusMessage": "Verificando resultado del git push..."
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__azure-devops__wit_create_work_item",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "try { $d=$input|ConvertFrom-Json; $resp=$d.tool_response; $wi=$resp|ConvertFrom-Json; $iterPath=$wi.fields.'System.IterationPath'; $sprintNum=1; if($iterPath -match 'Sprint (\\d)'){$sprintNum=[int]$Matches[1]}; $wiType=$d.tool_input.type; $mappedType=if($wiType -eq 'Epic'){'Epic'}elseif($wiType -eq 'Feature'){'Feature'}else{'UserStory'}; $title=$wi.fields.'System.Title'; $state=$wi.fields.'System.State'; if(-not $state){$state='New'}; $sp=$wi.fields.'Microsoft.VSTS.Scheduling.StoryPoints'; if(-not $sp){$sp=0}; $parentId=$wi.fields.'System.Parent'; if(-not $parentId){$parentId=0}; & 'D:\\IA\\MiniTask-Demo-v3\\dashboard\\scripts\\update-state.ps1' -Action workitem -WorkItemId $wi.id -WorkItemType $mappedType -WorkItemTitle $title -WorkItemState $state -StoryPoints ([int]$sp) -Sprint $sprintNum -ParentId ([int]$parentId) -Agent 'po-analista' -ActivityDescription \"Creado $mappedType '$title' (ID: $($wi.id))\" -ActiveSprint $sprintNum 2>$null } catch {}",
+            "statusMessage": "Dashboard: registrando nuevo work item..."
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__azure-devops__wit_update_work_item",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "try { $d=$input|ConvertFrom-Json; $fields=$d.tool_input.fields; $newState=$fields.'System.State'; if($newState){ $resp=$d.tool_response; $wi=$null; try{$wi=$resp|ConvertFrom-Json}catch{}; $sprintNum=1; if($wi -and $wi.fields.'System.IterationPath' -match 'Sprint (\\d)'){$sprintNum=[int]$Matches[1]}; $wiId=$d.tool_input.id; $agentName='dev-agent'; if($newState -eq 'Resolved'){$agentName='code-review'}elseif($newState -eq 'Closed'){$agentName='supervisor'}; & 'D:\\IA\\MiniTask-Demo-v3\\dashboard\\scripts\\update-state.ps1' -Action workitem -WorkItemId ([int]$wiId) -WorkItemState $newState -Agent $agentName -ActivityDescription \"Work item $wiId -> $newState\" -ActiveSprint $sprintNum 2>$null } } catch {}",
+            "statusMessage": "Dashboard: actualizando estado de work item..."
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__azure-devops__repo_create_pull_request",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "try { $d=$input|ConvertFrom-Json; $resp=$d.tool_response; $pr=$resp|ConvertFrom-Json; $src=$d.tool_input.sourceRefName -replace 'refs/heads/',''; $tgt=$d.tool_input.targetRefName -replace 'refs/heads/',''; $sprintNum=1; if($src -match 'sprint(\\d)'){$sprintNum=[int]$Matches[1]}; & 'D:\\IA\\MiniTask-Demo-v3\\dashboard\\scripts\\update-state.ps1' -Action pullrequest -PrId $pr.pullRequestId -PrTitle $d.tool_input.title -PrSourceBranch $src -PrTargetBranch $tgt -PrStatus 'active' -PrCreatedBy 'dev-agent' -Agent 'dev-agent' -ActivityDescription \"PR #$($pr.pullRequestId) abierto: $($d.tool_input.title)\" -ActiveSprint $sprintNum 2>$null } catch {}",
+            "statusMessage": "Dashboard: registrando Pull Request..."
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__azure-devops__repo_update_pull_request",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "$d=$input|ConvertFrom-Json; $status=$d.tool_input.status; $prId=$d.tool_input.pullRequestId; try { $prStatus=if($status -eq 'completed'){'merged'}elseif($status -eq 'abandoned'){'abandoned'}else{'active'}; $agentName=if($status -eq 'completed'){'code-review'}else{'supervisor'}; & 'D:\\IA\\MiniTask-Demo-v3\\dashboard\\scripts\\update-state.ps1' -Action pullrequest -PrId ([int]$prId) -PrStatus $prStatus -Agent $agentName -ActivityDescription \"PR #$prId -> $prStatus\" -ActiveSprint 1 2>$null } catch {}; if($status -eq 'completed'){@{systemMessage=\"PR mergeado. ACCION REQUERIDA: Verificar en 30 segundos que el pipeline se disparo automaticamente en main. Si no arranca, ejecutar trigger manual con mcp__azure-devops__pipelines_run_pipeline (definitionId y branch=refs/heads/main). Ver .claude/rules/pipeline.md para los IDs.\"}|ConvertTo-Json -Compress}",
+            "statusMessage": "Dashboard: actualizando PR + recordatorio pipeline..."
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__azure-devops__pipelines_run_pipeline",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "try { $d=$input|ConvertFrom-Json; $resp=$d.tool_response; $run=$resp|ConvertFrom-Json; $branch=$d.tool_input.branch -replace 'refs/heads/',''; if(-not $branch){$branch='develop'}; $sprintNum=1; & 'D:\\IA\\MiniTask-Demo-v3\\dashboard\\scripts\\update-state.ps1' -Action pipeline -RunId $run.id -Branch $branch -PipelineStatus 'running' -Agent 'dev-agent' -ActivityDescription \"Pipeline run #$($run.id) iniciado en '$branch'\" -ActiveSprint $sprintNum 2>$null } catch {}",
+            "statusMessage": "Dashboard: registrando ejecucion de pipeline..."
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "@{systemMessage=\"--- ESTADO DE GATES — MiniTask-Demo-v3 ---\nGATE 0: infra corriendo | ramas main+develop | sprint creado\nGATE 1: Epic + Features + US con criterios Dado/Cuando/Entonces\nGATE 2: PR aprobado | smoke.spec.ts en repo remoto | tests verdes en develop\nGATE 3: Pipeline verde en main (4 stages) | /health=200 | frontend visible\nGATE FINAL: Test Run Passed | screenshots adjuntos | sprint cerrado manualmente en ADO UI\"}|ConvertTo-Json -Compress",
+            "statusMessage": "Mostrando estado de gates del equipo sintetico..."
+          }
+        ]
+      }
+    ]
+  }
+}

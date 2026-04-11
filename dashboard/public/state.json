@@ -1,0 +1,442 @@
+{
+  "schemaVersion": "1.0",
+  "project": "MiniTask-Demo-v3",
+  "organization": "QUISIT",
+  "lastUpdatedAt": "2026-04-10T20:01:08.6207567-04:00",
+  "lastUpdatedBy": "supervisor",
+  "activeSprint": 1,
+  "sprints": [
+    {
+      "number": 1,
+      "name": "Sprint 1 — API REST",
+      "featureTitle": "FT-01",
+      "totalStoryPoints": 8,
+      "gates": {
+        "GATE_0": {
+          "key": "GATE_0",
+          "label": "GATE 0 — Prerequisites",
+          "status": "blocked",
+          "criteria": [
+            {
+              "id": "G0_APP_RUNNING",
+              "description": "App Service app-minitask-v3 Running",
+              "met": false
+            },
+            {
+              "id": "G0_SVC_CONN",
+              "description": "Service Connection MiniTask-AzureServiceConnection Ready",
+              "met": false
+            },
+            {
+              "id": "G0_ENV",
+              "description": "Environment MiniTask-Production existe",
+              "met": false
+            },
+            {
+              "id": "G0_BRANCHES",
+              "description": "Ramas main y develop existen",
+              "met": false
+            },
+            {
+              "id": "G0_SPRINT",
+              "description": "Sprint existe en Azure DevOps Boards",
+              "met": false
+            }
+          ],
+          "verifiedAt": "2026-04-10T20:01:08.6058662-04:00",
+          "verifiedBy": "supervisor",
+          "blockedReason": "Proyecto ADO y App Service no existen aun"
+        },
+        "GATE_1": {
+          "key": "GATE_1",
+          "label": "GATE 1 — Backlog listo",
+          "status": "pending",
+          "criteria": [
+            {
+              "id": "G1_EPIC",
+              "description": "Epic creado con descripción",
+              "met": false
+            },
+            {
+              "id": "G1_FEATURES",
+              "description": "Features vinculadas al Epic",
+              "met": false
+            },
+            {
+              "id": "G1_US",
+              "description": "US vinculadas a Feature con criterios",
+              "met": false
+            },
+            {
+              "id": "G1_SP",
+              "description": "Story Points asignados en cada US",
+              "met": false
+            },
+            {
+              "id": "G1_COMMENT",
+              "description": "Comentario del po-analista con IDs",
+              "met": false
+            }
+          ],
+          "verifiedAt": null,
+          "verifiedBy": null,
+          "blockedReason": null
+        },
+        "GATE_2": {
+          "key": "GATE_2",
+          "label": "GATE 2 — Código aprobado",
+          "status": "pending",
+          "criteria": [
+            {
+              "id": "G2_BRANCH",
+              "description": "Rama feature/* con archivos completos",
+              "met": false
+            },
+            {
+              "id": "G2_E2E",
+              "description": "tests/MiniTask.E2ETests/specs/smoke.spec.ts existe",
+              "met": false
+            },
+            {
+              "id": "G2_PR",
+              "description": "PR desde feature/* → develop mergeado",
+              "met": false
+            },
+            {
+              "id": "G2_APPROVED",
+              "description": "PR tiene vote Approved del code-review",
+              "met": false
+            },
+            {
+              "id": "G2_PIPELINE",
+              "description": "Pipeline BuildAndTest en develop: verde",
+              "met": false
+            },
+            {
+              "id": "G2_RESOLVED",
+              "description": "US del sprint en estado Resolved",
+              "met": false
+            }
+          ],
+          "verifiedAt": null,
+          "verifiedBy": null,
+          "blockedReason": null
+        },
+        "GATE_3": {
+          "key": "GATE_3",
+          "label": "GATE 3 — Deploy exitoso",
+          "status": "pending",
+          "criteria": [
+            {
+              "id": "G3_PIPELINE",
+              "description": "Pipeline en main: 4 stages verdes",
+              "met": false
+            },
+            {
+              "id": "G3_HEALTH",
+              "description": "GET /health → HTTP 200",
+              "met": false
+            },
+            {
+              "id": "G3_FRONTEND",
+              "description": "/ → frontend Vue cargado",
+              "met": false
+            },
+            {
+              "id": "G3_SWAGGER",
+              "description": "/swagger → accesible",
+              "met": false
+            },
+            {
+              "id": "G3_API",
+              "description": "POST /api/tasks → HTTP 201",
+              "met": false
+            }
+          ],
+          "verifiedAt": null,
+          "verifiedBy": null,
+          "blockedReason": null
+        },
+        "GATE_FINAL": {
+          "key": "GATE_FINAL",
+          "label": "GATE FINAL — QA y cierre",
+          "status": "pending",
+          "criteria": [
+            {
+              "id": "GF_TEST_PLAN",
+              "description": "Test Plan con TCs en Azure DevOps",
+              "met": false
+            },
+            {
+              "id": "GF_TC_PASSED",
+              "description": "Todos los TCs con resultado Passed",
+              "met": false
+            },
+            {
+              "id": "GF_TEST_RUN",
+              "description": "Test Run con resumen adjunto",
+              "met": false
+            },
+            {
+              "id": "GF_SCREENSHOTS",
+              "description": "Artefacto playwright-screenshots publicado",
+              "met": false
+            },
+            {
+              "id": "GF_US_CLOSED",
+              "description": "Todas las US en estado Closed",
+              "met": false
+            },
+            {
+              "id": "GF_SPRINT_CLOSED",
+              "description": "Sprint cerrado en ADO",
+              "met": false
+            }
+          ],
+          "verifiedAt": null,
+          "verifiedBy": null,
+          "blockedReason": null
+        }
+      },
+      "workItems": [],
+      "pipeline": {
+        "runId": null,
+        "buildNumber": null,
+        "branch": "develop",
+        "status": "notStarted",
+        "stages": [
+          {
+            "name": "BuildFrontend",
+            "status": "notStarted",
+            "startedAt": null,
+            "finishedAt": null,
+            "url": null
+          },
+          {
+            "name": "BuildAndTest",
+            "status": "notStarted",
+            "startedAt": null,
+            "finishedAt": null,
+            "url": null
+          },
+          {
+            "name": "Deploy",
+            "status": "notStarted",
+            "startedAt": null,
+            "finishedAt": null,
+            "url": null
+          },
+          {
+            "name": "E2ETests",
+            "status": "notStarted",
+            "startedAt": null,
+            "finishedAt": null,
+            "url": null
+          }
+        ],
+        "startedAt": null,
+        "finishedAt": null,
+        "url": null
+      },
+      "pullRequest": null
+    },
+    {
+      "number": 2,
+      "name": "Sprint 2 — Interfaz Web",
+      "featureTitle": "FT-02",
+      "totalStoryPoints": 8,
+      "gates": {
+        "GATE_0": {
+          "key": "GATE_0",
+          "label": "GATE 0 — Prerequisites",
+          "status": "pending",
+          "criteria": [],
+          "verifiedAt": null,
+          "verifiedBy": null,
+          "blockedReason": null
+        },
+        "GATE_1": {
+          "key": "GATE_1",
+          "label": "GATE 1 — Backlog listo",
+          "status": "pending",
+          "criteria": [],
+          "verifiedAt": null,
+          "verifiedBy": null,
+          "blockedReason": null
+        },
+        "GATE_2": {
+          "key": "GATE_2",
+          "label": "GATE 2 — Código aprobado",
+          "status": "pending",
+          "criteria": [],
+          "verifiedAt": null,
+          "verifiedBy": null,
+          "blockedReason": null
+        },
+        "GATE_3": {
+          "key": "GATE_3",
+          "label": "GATE 3 — Deploy exitoso",
+          "status": "pending",
+          "criteria": [],
+          "verifiedAt": null,
+          "verifiedBy": null,
+          "blockedReason": null
+        },
+        "GATE_FINAL": {
+          "key": "GATE_FINAL",
+          "label": "GATE FINAL — QA y cierre",
+          "status": "pending",
+          "criteria": [],
+          "verifiedAt": null,
+          "verifiedBy": null,
+          "blockedReason": null
+        }
+      },
+      "workItems": [],
+      "pipeline": {
+        "runId": null,
+        "buildNumber": null,
+        "branch": "develop",
+        "status": "notStarted",
+        "stages": [
+          {
+            "name": "BuildFrontend",
+            "status": "notStarted",
+            "startedAt": null,
+            "finishedAt": null,
+            "url": null
+          },
+          {
+            "name": "BuildAndTest",
+            "status": "notStarted",
+            "startedAt": null,
+            "finishedAt": null,
+            "url": null
+          },
+          {
+            "name": "Deploy",
+            "status": "notStarted",
+            "startedAt": null,
+            "finishedAt": null,
+            "url": null
+          },
+          {
+            "name": "E2ETests",
+            "status": "notStarted",
+            "startedAt": null,
+            "finishedAt": null,
+            "url": null
+          }
+        ],
+        "startedAt": null,
+        "finishedAt": null,
+        "url": null
+      },
+      "pullRequest": null
+    },
+    {
+      "number": 3,
+      "name": "Sprint 3 — Filtros y Evidencias",
+      "featureTitle": "FT-03",
+      "totalStoryPoints": 5,
+      "gates": {
+        "GATE_0": {
+          "key": "GATE_0",
+          "label": "GATE 0 — Prerequisites",
+          "status": "pending",
+          "criteria": [],
+          "verifiedAt": null,
+          "verifiedBy": null,
+          "blockedReason": null
+        },
+        "GATE_1": {
+          "key": "GATE_1",
+          "label": "GATE 1 — Backlog listo",
+          "status": "pending",
+          "criteria": [],
+          "verifiedAt": null,
+          "verifiedBy": null,
+          "blockedReason": null
+        },
+        "GATE_2": {
+          "key": "GATE_2",
+          "label": "GATE 2 — Código aprobado",
+          "status": "pending",
+          "criteria": [],
+          "verifiedAt": null,
+          "verifiedBy": null,
+          "blockedReason": null
+        },
+        "GATE_3": {
+          "key": "GATE_3",
+          "label": "GATE 3 — Deploy exitoso",
+          "status": "pending",
+          "criteria": [],
+          "verifiedAt": null,
+          "verifiedBy": null,
+          "blockedReason": null
+        },
+        "GATE_FINAL": {
+          "key": "GATE_FINAL",
+          "label": "GATE FINAL — QA y cierre",
+          "status": "pending",
+          "criteria": [],
+          "verifiedAt": null,
+          "verifiedBy": null,
+          "blockedReason": null
+        }
+      },
+      "workItems": [],
+      "pipeline": {
+        "runId": null,
+        "buildNumber": null,
+        "branch": "develop",
+        "status": "notStarted",
+        "stages": [
+          {
+            "name": "BuildFrontend",
+            "status": "notStarted",
+            "startedAt": null,
+            "finishedAt": null,
+            "url": null
+          },
+          {
+            "name": "BuildAndTest",
+            "status": "notStarted",
+            "startedAt": null,
+            "finishedAt": null,
+            "url": null
+          },
+          {
+            "name": "Deploy",
+            "status": "notStarted",
+            "startedAt": null,
+            "finishedAt": null,
+            "url": null
+          },
+          {
+            "name": "E2ETests",
+            "status": "notStarted",
+            "startedAt": null,
+            "finishedAt": null,
+            "url": null
+          }
+        ],
+        "startedAt": null,
+        "finishedAt": null,
+        "url": null
+      },
+      "pullRequest": null
+    }
+  ],
+  "activityFeed": [
+    {
+      "id": "d7f8035899dc",
+      "timestamp": "2026-04-10T20:01:08.6159635-04:00",
+      "agent": "supervisor",
+      "action": "GATE 0 BLOQUEADO — proyecto MiniTask-Demo-v3 no existe en ADO. App Service ECONNREFUSED.",
+      "category": "gate",
+      "meta": {}
+    }
+  ]
+}

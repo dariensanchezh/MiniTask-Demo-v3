@@ -1,0 +1,67 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  --bg: #0f1117;
+  --bg-card: #1a1d27;
+  --bg-card-hover: #1f2335;
+  --border: #2a2d3e;
+  --border-light: #363a52;
+
+  --text-primary: #e2e8f0;
+  --text-secondary: #8892b0;
+  --text-muted: #4a5568;
+
+  /* Agent colors */
+  --agent-po: #22c55e;
+  --agent-dev: #3b82f6;
+  --agent-review: #f97316;
+  --agent-qa: #a855f7;
+  --agent-supervisor: #64748b;
+
+  /* Status colors */
+  --status-passed: #22c55e;
+  --status-blocked: #ef4444;
+  --status-pending: #4a5568;
+  --status-running: #f59e0b;
+
+  /* WI state colors */
+  --wi-new: #64748b;
+  --wi-active: #3b82f6;
+  --wi-resolved: #f59e0b;
+  --wi-closed: #22c55e;
+
+  /* Pipeline stage colors */
+  --stage-not-started: #4a5568;
+  --stage-running: #f59e0b;
+  --stage-succeeded: #22c55e;
+  --stage-failed: #ef4444;
+  --stage-skipped: #64748b;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+#app {
+  min-height: 100vh;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #4a5568; }
