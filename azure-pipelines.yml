@@ -1,0 +1,187 @@
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+
+variables:
+  dotnetVersion: '9.0.x'
+  nodeVersion: '20.x'
+
+stages:
+
+# ─────────────────────────────────────────────
+# Stage 1: Build Frontend
+# ─────────────────────────────────────────────
+- stage: BuildFrontend
+  displayName: 'Build Frontend'
+  jobs:
+  - job: BuildFrontendJob
+    displayName: 'Build Vue Frontend'
+    pool:
+      vmImage: 'ubuntu-latest'
+    steps:
+    - task: NodeTool@0
+      inputs:
+        versionSpec: $(nodeVersion)
+      displayName: 'Use Node.js $(nodeVersion)'
+
+    - script: |
+        # Sprint 1: no Vue frontend yet — create placeholder wwwroot
+        mkdir -p src/MiniTask.API/wwwroot
+        if [ ! -f src/MiniTask.API/wwwroot/index.html ]; then
+          echo '<!DOCTYPE html><html><head><title>MiniTask</title></head><body><h1>MiniTask API</h1><p><a href="/swagger">Swagger</a></p></body></html>' > src/MiniTask.API/wwwroot/index.html
+        fi
+        echo "wwwroot placeholder ready"
+      displayName: 'Prepare wwwroot (placeholder for Sprint 1)'
+
+    - task: PublishPipelineArtifact@1
+      inputs:
+        targetPath: 'src/MiniTask.API/wwwroot'
+        artifact: 'wwwroot'
+        publishLocation: 'pipeline'
+      displayName: 'Publish wwwroot artifact'
+
+# ─────────────────────────────────────────────
+# Stage 2: Build and Test
+# ─────────────────────────────────────────────
+- stage: BuildAndTest
+  displayName: 'Build and Test'
+  dependsOn: BuildFrontend
+  jobs:
+  - job: BuildAndTestJob
+    displayName: 'Build .NET and Run Unit Tests'
+    pool:
+      vmImage: 'ubuntu-latest'
+    steps:
+    - task: UseDotNet@2
+      inputs:
+        packageType: 'sdk'
+        version: $(dotnetVersion)
+      displayName: 'Use .NET $(dotnetVersion)'
+
+    - task: DownloadPipelineArtifact@2
+      inputs:
+        artifactName: 'wwwroot'
+        targetPath: 'src/MiniTask.API/wwwroot'
+      displayName: 'Download wwwroot artifact'
+
+    - script: dotnet restore MiniTask.sln
+      displayName: 'dotnet restore'
+
+    - script: dotnet build MiniTask.sln --configuration Release --no-restore
+      displayName: 'dotnet build'
+
+    - script: dotnet test MiniTask.sln --configuration Release --no-build --verbosity normal
+      displayName: 'dotnet test'
+
+    - task: PublishPipelineArtifact@1
+      inputs:
+        targetPath: '$(Build.SourcesDirectory)'
+        artifact: 'source'
+        publishLocation: 'pipeline'
+      displayName: 'Publish source artifact'
+
+# ─────────────────────────────────────────────
+# Stage 3: Deploy
+# ─────────────────────────────────────────────
+- stage: Deploy
+  displayName: 'Deploy to Azure App Service'
+  dependsOn: BuildAndTest
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+  jobs:
+  - deployment: DeployJob
+    displayName: 'Deploy to app-minitask-v3'
+    pool:
+      vmImage: 'ubuntu-latest'
+    environment: 'MiniTask-Production'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - task: UseDotNet@2
+            inputs:
+              packageType: 'sdk'
+              version: $(dotnetVersion)
+            displayName: 'Use .NET $(dotnetVersion)'
+
+          - checkout: self
+
+          - task: DownloadPipelineArtifact@2
+            inputs:
+              artifactName: 'wwwroot'
+              targetPath: 'src/MiniTask.API/wwwroot'
+            displayName: 'Download wwwroot artifact'
+
+          - script: |
+              dotnet publish src/MiniTask.API/MiniTask.API.csproj \
+                --configuration Release \
+                --output $(Build.ArtifactStagingDirectory)/publish
+            displayName: 'dotnet publish'
+
+          - task: AzureWebApp@1
+            inputs:
+              azureSubscription: 'MiniTask-AzureServiceConnection'
+              appType: 'webApp'
+              appName: 'app-minitask-v3'
+              package: '$(Build.ArtifactStagingDirectory)/publish'
+            displayName: 'Deploy to Azure App Service'
+
+# ─────────────────────────────────────────────
+# Stage 4: E2E Tests
+# ─────────────────────────────────────────────
+- stage: E2ETests
+  displayName: 'E2E Tests (Playwright)'
+  dependsOn: Deploy
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+  jobs:
+  - job: E2ETestsJob
+    displayName: 'Run Playwright E2E Tests'
+    pool:
+      vmImage: 'ubuntu-latest'
+    steps:
+    - task: NodeTool@0
+      inputs:
+        versionSpec: $(nodeVersion)
+      displayName: 'Use Node.js $(nodeVersion)'
+
+    - script: |
+        echo "Waiting for app to be ready after deploy..."
+        for i in $(seq 1 12); do
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" https://app-minitask-v3.azurewebsites.net/health)
+          if [ "$STATUS" = "200" ]; then
+            echo "App ready after $i attempt(s)"
+            break
+          fi
+          echo "Attempt $i: HTTP $STATUS - retrying in 10s..."
+          sleep 10
+        done
+      displayName: 'Wait for app warm-up'
+
+    - script: |
+        cd tests/MiniTask.E2ETests
+        npm install
+        npx playwright install --with-deps chromium
+      displayName: 'Install Playwright and dependencies'
+
+    - script: |
+        cd tests/MiniTask.E2ETests
+        npx playwright test
+      displayName: 'Run Playwright E2E tests'
+      continueOnError: true
+
+    - task: PublishTestResults@2
+      condition: always()
+      inputs:
+        testResultsFormat: 'JUnit'
+        testResultsFiles: 'tests/MiniTask.E2ETests/playwright-junit.xml'
+        testRunTitle: 'Playwright E2E - $(Build.BuildNumber)'
+      displayName: 'Publish test results'
+
+    - task: PublishPipelineArtifact@1
+      condition: always()
+      inputs:
+        targetPath: 'tests/MiniTask.E2ETests/test-results'
+        artifact: 'playwright-screenshots'
+        publishLocation: 'pipeline'
+      displayName: 'Publish Playwright screenshots'
