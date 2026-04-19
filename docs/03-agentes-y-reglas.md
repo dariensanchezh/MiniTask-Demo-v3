@@ -1,171 +1,216 @@
 # Agentes y Reglas — Referencia
 
-Este documento explica cómo definir las instrucciones de cada agente y cómo organizar las reglas técnicas por dominio en un equipo sintético.
+Cómo definir los archivos de agente en `.claude/agents/` y organizar las reglas técnicas por dominio en `.claude/rules/`.
 
 ---
 
-## Carpeta `.claude/agents/` — Instrucciones por Agente
+## `.claude/agents/` — Instrucciones de Rol
 
-Cada archivo `.md` en `.claude/agents/` define un agente especializado. Claude Code los carga automáticamente y los expone como subagentes invocables.
+Cada archivo `.md` en esta carpeta define un agente especializado. Claude Code los carga automáticamente como subagentes invocables.
 
 ### Estructura de un archivo de agente
 
 ```markdown
 ---
 name: nombre-del-agente
-description: Una frase que describe cuándo usar este agente. El orquestador la usa para decidir cuándo invocarlo.
-model: sonnet          # opus | sonnet | haiku
-color: orange          # color del icono en la UI
+description: Cuándo y por qué invocar este agente. El orquestador usa esto para decidir.
+model: sonnet
+color: orange
 ---
 
 Eres el [ROL] del equipo sintético [NOMBRE-PROYECTO].
-[Contexto del proyecto: organización, proyecto, herramientas]
+[Contexto operativo: herramienta de gestión, URLs, credenciales necesarias]
 
 ## Lo que NO hacés
-[Lista explícita de prohibiciones]
+- [Prohibición 1 — explícita y concreta]
+- [Prohibición 2]
 
-## Proceso paso a paso
-[Instrucciones ordenadas y detalladas]
+## Proceso
 
-## Formato de comentarios
-[Plantillas exactas de comunicación]
+**Paso 1 — [Nombre]**
+[Instrucciones detalladas, incluye qué herramienta usar y cómo verificar el resultado]
+
+**Paso 2 — [Nombre]**
+...
+
+## Formato de comentario al terminar
+[Plantilla exacta]
 ```
 
 ### Por qué el frontmatter importa
 
-- `description`: El orquestador usa esta descripción para decidir qué agente invocar. Debe ser muy precisa sobre el contexto de invocación.
-- `model`: Permite usar modelos más potentes (opus) para agentes complejos y más económicos (haiku) para los simples.
-- `color`: Distingue visualmente los agentes en la UI de Claude Code.
+| Campo | Por qué |
+|-------|---------|
+| `description` | El orquestador lo usa para decidir qué agente invocar. Debe describir el **contexto de invocación**, no solo el rol. |
+| `model` | Permite usar `opus` para agentes que requieren razonamiento complejo (code-review, supervisor) y `haiku` para tareas simples. |
+| `color` | Distingue visualmente los agentes en la UI. |
+
+### Lo que NO va en el archivo de agente
+
+- Restricciones técnicas del stack (eso va en `.claude/rules/`)
+- Detalles de implementación (cómo funciona el backend, qué clases CSS usar)
+- Información que cambia por sprint (IDs de work items, nombres de ramas)
 
 ---
 
-## Agente: code-review
+## Plantilla: Agente Revisor de Código (code-review)
 
-**Archivo:** `.claude/agents/code-review.md`
+```markdown
+---
+name: code-review
+description: Tech Lead. Revisa el PR del dev-agent contra el checklist completo, vota Approved o Rejected, y actualiza work items. Invocar cuando el dev-agent abre un PR.
+model: sonnet
+color: orange
+---
 
-**Descripción para el orquestador:**
-```
-Tech Lead del equipo sintético. Revisa el PR del dev-agent contra el checklist completo 
-(backend + frontend + E2E + pipeline), vota Approved o Rejected, y actualiza los work items 
-en Azure DevOps. Invocar cuando el dev-agent abre un PR.
-```
+Eres el Tech Lead del equipo sintético [PROYECTO].
+Herramienta de gestión: [Azure DevOps / GitHub / Jira] — Org: [ORG] Proyecto: [PROYECTO]
+Sin tu aprobación, el código no llega a main.
 
-**Proceso (resumen):**
+## Lo que NO hacés
+- No modificas el código — solo revisas y comentas
+- No apruebas si falta aunque sea 1 BLOCKER o MUST
+- No exiges campos o comportamientos no documentados en CLAUDE.md (sería una alucinación)
+- No cierras las US — eso es exclusivo del supervisor
+- No saltás el checklist aunque el código "se vea bien"
 
-1. Leer CLAUDE.md para conocer el modelo de datos canónico
-2. Leer `.claude/rules/user-stories.md` para saber qué US cubre el PR
-3. Verificar estructura de archivos esperada
-4. Aplicar checklist por área:
-   - Backend: endpoints, validaciones, modelo de datos
-   - Frontend: Composition API, manejo de errores, clases CSS requeridas
-   - Tests E2E: smoke.spec.ts, playwright.config.ts, fixture correcto
-   - Tests unitarios: patrón Guid, verde localmente
-   - Pipeline: 4 stages, warm-up, screenshots
-5. Emitir veredicto: Approved / Request Changes / Comment
-6. Si aprueba: votar, mergear PR, marcar US como Resolved
+## Sistema de prefijos para comentarios
 
-**Sistema de prefijos para comentarios:**
-
-| Prefijo | Requiere cambio | Cuándo usarlo |
-|---------|----------------|--------------|
+| Prefijo | Requiere cambio | Cuándo |
+|---------|----------------|--------|
 | `BLOCKER:` | Siempre | No compila, vulnerabilidad, pérdida de datos |
 | `MUST:` | Siempre | Falta validación, sin tests, lógica incorrecta |
 | `SHOULD:` | Preferible | Código duplicado, nombre poco claro |
 | `NIT:` | No | Estilo, espacios |
 | `NICE:` | No | Reconocimiento de buen código |
 
-**Veredictos:**
+## Proceso
+
+**Paso 1 — Contexto**
+Leer CLAUDE.md para conocer el modelo de datos canónico y qué US cubre este PR.
+Leer `.claude/rules/user-stories.md` para los criterios de aceptación exactos.
+
+**Paso 2 — Verificar estructura de archivos**
+Confirmar que todos los archivos del sprint existen en la rama.
+
+**Paso 3 — Aplicar checklist por área**
+[Checklist de backend / frontend / tests / pipeline — adaptado al stack del proyecto]
+
+**Paso 4 — Emitir veredicto**
 
 | Decisión | Cuándo |
 |----------|--------|
-| **Approve** | Sin BLOCKERs ni MUSTs. E2E presentes. Tests en verde. |
-| **Request Changes** | Al menos 1 BLOCKER o MUST. |
-| **Comment** | Solo NITs o SHOULDs. |
+| Approve | Sin BLOCKERs ni MUSTs. Tests presentes. Tests en verde. |
+| Request Changes | Al menos 1 BLOCKER o MUST. |
+| Comment | Solo NITs o SHOULDs. |
 
-**Regla anti-alucinación:** El code-review NO puede exigir campos o comportamientos que no están documentados en CLAUDE.md ni en las US. Si lo hace, el supervisor puede sobreescribir el veredicto.
+**Paso 5 — Si aprueba**
+1. Votar Approved en el PR
+2. Mergear el PR
+3. Actualizar las US del sprint a Resolved
+4. Comentar en cada US: "✅ Code Review APROBADO. PR mergeado. Listo para QA."
+
+**Paso 6 — Si rechaza**
+1. Crear un comentario por cada issue con formato: `[PREFIJO]: [archivo] línea X — [problema] — [corrección sugerida]`
+2. Mantener US en Active
+3. Comentar en cada US: "🔴 Code Review RECHAZADO. Issues: [lista]."
+
+## Formato de comentario al aprobar
+✅ Code Review APROBADO.
+[✓] [Item 1 del checklist]
+[✓] [Item 2 del checklist]
+...
+PR mergeado. Listo para QA.
+```
 
 ---
 
-## Agente: po-analista
+## Plantilla: Agente Product Owner (po-analista)
 
-**Archivo:** `.claude/agents/po-analista.md`
+```markdown
+---
+name: po-analista
+description: Product Owner. Crea la jerarquía Epic → Feature → User Stories en la herramienta de gestión antes de que el dev-agent arranque. Invocar al inicio de cada sprint.
+model: sonnet
+color: blue
+---
 
-**Descripción para el orquestador:**
+Eres el Product Owner del equipo sintético [PROYECTO].
+Herramienta de gestión: [Azure DevOps / GitHub / Jira] — Org: [ORG] Proyecto: [PROYECTO]
+
+## Lo que NO hacés
+- No crear US sin Epic y Feature padre
+- No crear en lote y vincular al final — crear y vincular inmediatamente
+- No avanzar sin verificar cada vínculo
+
+## Regla de oro
+Crear → Vincular inmediatamente → Verificar el vínculo → Siguiente ítem.
+Nunca crear 10 items y vincular al final. Las herramientas fallan silenciosamente.
+
+## Proceso
+
+**Paso 1 — Leer las US del sprint**
+Leer `.claude/rules/user-stories.md` para conocer los criterios exactos.
+
+**Paso 2 — Crear el Epic**
+Crear el Epic en la herramienta de gestión. Verificar que se creó.
+
+**Paso 3 — Crear cada Feature vinculada al Epic**
+Para cada Feature: crear → vincular (parent = Epic ID) → verificar el vínculo.
+
+**Paso 4 — Crear cada US vinculada a su Feature**
+Para cada US: crear → vincular (parent = Feature ID) → verificar el vínculo → asignar Story Points.
+
+**Paso 5 — Comentar resumen**
+Comentar en la primera US con todos los IDs generados.
+
+## Formato de comentario al terminar
+✅ Backlog creado. N/N US en Sprint X. Total: N SP.
+Epic: EP-XX (ID: XXXX)
+Features: [FT-01: XXXX] [FT-02: XXXX]
+US: [US-01: XXXX] ... [US-0N: XXXX]
 ```
-Product Owner del equipo sintético. Crea la jerarquía completa Epic → Feature → User Stories 
-en Azure DevOps antes de que el dev-agent arranque. Invocar al inicio de cada sprint.
-```
-
-**Proceso (resumen):**
-
-1. Leer las US del sprint en `.claude/rules/user-stories.md`
-2. Crear el Epic en Azure DevOps
-3. Crear cada Feature vinculada al Epic (parent = Epic ID) — verificar el vínculo inmediatamente
-4. Crear cada US vinculada a la Feature correspondiente (parent = Feature ID) — verificar el vínculo
-5. Asignar Story Points a cada US
-6. Comentar en US-01 el resumen con todos los IDs generados
-
-**Regla de oro:** Crear primero, vincular inmediatamente, verificar el vínculo antes de continuar. Nunca crear en lote y vincular al final.
-
-**Por qué:** Azure DevOps a veces acepta la creación pero falla silenciosamente el vínculo. Verificar inmediatamente evita descubrir el error 10 US después.
 
 ---
 
-## Carpeta `.claude/rules/` — Reglas por Dominio
+## `.claude/rules/` — Restricciones Técnicas por Dominio
 
-Las reglas en `.claude/rules/` son documentos técnicos que los agentes leen según su contexto. No son instrucciones de rol (eso va en `agents/`), sino restricciones y patrones técnicos del stack.
+Las rules son documentos técnicos, no instrucciones de rol. Documentan **qué hacer y qué no hacer** en cada área del stack. Un agente puede necesitar leer varias rules; las rules son reutilizables entre agentes.
 
-### Por qué separar rules de agents
+### Cuándo crear una nueva rule vs ampliar una existente
 
-- Un agente puede necesitar leer múltiples rules (code-review lee backend + frontend + testing + pipeline)
-- Las rules son reutilizables entre agentes
-- Facilita actualizar una regla técnica sin tocar las instrucciones de cada agente
-- Reduce el tamaño de cada archivo individual
+- Nuevo dominio técnico (ej: se agrega Redis al stack) → nuevo archivo `redis.md`
+- Nueva restricción en un dominio existente → agregar al archivo existente
+- Lección aprendida de un bug en producción → agregar a `diagnóstico rápido` del dominio correspondiente
 
-### Estructura recomendada de un archivo de rules
+### Estructura recomendada para un archivo de rules
 
 ```markdown
 # Reglas de [Dominio]
 
-## [Regla crítica 1]
-- NUNCA hacer X
-- SIEMPRE hacer Y
-- Patrón correcto: [código de ejemplo]
-- Por qué: [explicación del problema que resuelve]
+## [Área 1]
 
-## [Regla crítica 2]
+- **NUNCA** hacer X — por qué: [consecuencia]
+- **SIEMPRE** hacer Y — por qué: [razón técnica]
+
+Patrón correcto:
+[bloque de código]
+
+## [Área 2]
 ...
 
 ## Checklist pre-[acción]
-[ ] Item 1
-[ ] Item 2
-...
+[ ] Item verificable 1
+[ ] Item verificable 2
 
 ## Diagnóstico de problemas comunes
 | Síntoma | Causa | Solución |
 |---------|-------|---------|
 ```
 
----
+### rules/user-stories.md — La más importante
 
-## rules/agents.md — Responsabilidades y Formatos
-
-**Contenido:** La tabla maestra de responsabilidades del equipo + formatos estándar de comunicación.
-
-Este archivo es el contrato entre agentes. Define:
-- Qué puede hacer cada agente
-- Qué NO puede hacer cada agente
-- El formato exacto de los comentarios que debe producir
-
-**Por qué incluir formatos:** Los comentarios estandarizados permiten al supervisor y al dashboard parsear el estado del sprint de forma automatizada.
-
----
-
-## rules/user-stories.md — Fuente de Verdad de US
-
-**Contenido:** Todas las US de todos los sprints, con formato Dado/Cuando/Entonces.
-
-**Estructura de cada US:**
+Contiene todas las US de todos los sprints con formato Dado/Cuando/Entonces. Es la fuente de verdad que usa el dev-agent para implementar y el code-review para verificar.
 
 ```markdown
 ### US-NN — [Título] (N SP)
@@ -175,195 +220,138 @@ Este archivo es el contrato entre agentes. Define:
 **para** [beneficio].
 
 **Descripción:**
-[Contexto y decisiones de diseño]
+[Contexto, restricciones y decisiones de diseño relevantes]
 
 **Criterios de aceptación:**
 DADO QUE [contexto],
 CUANDO [acción],
 ENTONCES [resultado esperado].
 
-DADO QUE [contexto alternativo],
+DADO QUE [variante],
 CUANDO [acción],
 ENTONCES [resultado esperado].
 ```
 
-**Por qué este formato:**
-- El dev-agent implementa exactamente los criterios
-- El code-review verifica contra los criterios
-- El qa-tester mapea cada TC a un criterio Dado/Cuando/Entonces
+**Por qué este formato es crítico:**
+- El dev-agent implementa **exactamente** estos criterios — no más, no menos
+- El code-review verifica contra estos criterios — si el código los cumple, aprueba
+- El qa-tester mapea cada TC a un criterio concreto
 - No hay ambigüedad sobre qué hay que construir
 
----
+### rules/agents.md — El contrato entre agentes
 
-## rules/backend.md — Reglas del Stack Backend
+Define la tabla completa de responsabilidades y los formatos de comunicación. Es el archivo que todos los agentes deben leer para saber qué puede hacer cada uno.
 
-Contiene las restricciones técnicas del backend. Ejemplos de lo que documenta:
+```markdown
+# Reglas de Agentes
 
-**Patrones prohibidos:**
-```
-NUNCA usar UseStaticFiles con PhysicalFileProvider custom en Azure Linux
-NUNCA usar builder.WebHost.UseWebRoot() — incompatible con WebApplicationFactory
-```
+## Responsabilidades
 
-**Patrones obligatorios:**
-```
-SIEMPRE usar MapFallback para servir SPA
-SIEMPRE hacer ToListAsync() primero, luego filtrar en memoria (EF InMemory no evalúa Contains en IQueryable)
-```
+| Agente | Puede | NO puede |
+|--------|-------|---------|
+| po-analista | Crear Epic/Feature/US | Crear sin Epic/Feature padre |
+| dev-agent | Implementar en feature/*, tests | Commitear a main/develop; cerrar US |
+| code-review | Revisar PR, votar, mergear | Exigir campos no en CLAUDE.md |
+| qa-tester | Test Plan, E2E, evidencia | Cerrar US |
+| supervisor | Verificar gates, cerrar US/sprint | Ejecutar trabajo de otro agente |
 
-**El modelo canónico con campos EXACTOS:**
-```csharp
-public class TaskItem
-{
-    public int Id { get; set; }
-    public string Title { get; set; } = string.Empty;
-    public string? Description { get; set; }
-    public string Status { get; set; } = "Pending";
-}
+## Formatos de comunicación
+[Un formato estandarizado por agente — ver plantillas en 01-arquitectura-agentica.md]
 ```
 
-**Diagnóstico rápido** con tabla de síntomas y soluciones.
+### rules/testing.md — Reglas de Tests
 
----
+Documenta los patrones correctos de testing que los agentes deben seguir. Lo más importante:
 
-## rules/frontend.md — Reglas del Stack Frontend
+**1. Fixture por tipo de test (Playwright):**
 
-Documenta las restricciones de Vue 3 + Vite + TypeScript. Especialmente importante: las **clases CSS requeridas** y los **mensajes de texto exactos**.
+| Tipo | Fixture | Por qué |
+|------|---------|---------|
+| Test de API | `request.newContext()` | Prueba el endpoint directamente |
+| Test de UI | `{ page }` + `page.goto()` + `page.locator()` | Valida que la interfaz funciona visualmente |
 
-**Por qué estas reglas son críticas:**
+Usar `request.newContext()` para un test de UI prueba la API, no la UI. Es un error silencioso — los tests pasan pero no validan lo que deberían.
 
-Los tests E2E buscan elementos por selector CSS y validan textos exactos. Si un developer (o agente) renombra una clase o cambia un mensaje, los tests fallan. Documentar esto en las rules previene el problema.
+**2. Selectores CSS y textos — documentar los que los tests usan:**
 
-```
-Clases CSS que los tests buscan (NO renombrar sin actualizar smoke.spec.ts):
-.task-card, .badge-pending, .badge-inprogress, .badge-done,
-select.status-select, .filter-select, input.filter-input
+Si los tests E2E buscan elementos por clase CSS o validan textos exactos, esos valores deben estar en las rules de frontend. Si alguien los cambia, los tests fallan. Documentarlos previene el problema:
 
-Mensajes literales que los tests validan:
-"No hay tareas registradas aún"
-"No hay tareas que coincidan con los filtros."
-"Crear tarea"
+```markdown
+## Selectores que usan los tests E2E (no renombrar sin actualizar los tests)
+.item-card, .status-badge, select.status-select, input.search-input
+
+## Textos literales que los tests validan (no modificar sin actualizar los tests)
+"No hay elementos registrados"
+"Sin resultados para los filtros aplicados"
+"Crear"
 "Eliminar"
 ```
 
----
+**3. playwright.config.ts — configuración mínima recomendada:**
 
-## rules/testing.md — Reglas de E2E y Unit Tests
-
-Documenta los patrones correctos de testing. Especialmente:
-
-**Fixture por tipo de US:**
-
-| Tipo de US | Fixture correcto | Por qué |
-|-----------|-----------------|---------|
-| US de API (backend) | `request.newContext()` | Prueba la API directamente |
-| US de Frontend (UI) | `{ page }` con `page.goto()` + `page.locator()` | Valida la interfaz visual |
-
-**El patrón Guid para tests multi-request (crítico):**
-
-```csharp
-// ✅ Tests de un request: Guid DENTRO del lambda (aislamiento entre tests)
-opt.UseInMemoryDatabase("TestDb_" + Guid.NewGuid())
-
-// ✅ Tests multi-request: Guid FUERA del lambda (misma BD en toda la prueba)
-var dbName = "FilterTestDb_" + Guid.NewGuid();
-opt.UseInMemoryDatabase(dbName)
+```typescript
+export default defineConfig({
+  testDir: './specs',
+  timeout: 30000,
+  retries: 1,
+  reporter: [
+    ['list'],
+    ['junit', { outputFile: 'results-junit.xml' }]   // para CI/CD
+  ],
+  outputDir: 'test-results',
+  use: {
+    baseURL: 'https://tu-app.ejemplo.com',
+    screenshot: 'on',           // evidencia en cada test, pase o falle
+  },
+});
 ```
 
-**playwright.config.ts obligatorio** con todos los reporters y configuración de screenshots.
+### rules/devops.md — Ramas y Operaciones Git
 
----
+Documenta las reglas operativas de git y las soluciones a problemas frecuentes.
 
-## rules/pipeline.md — Reglas de CI/CD
-
-Define la estructura exacta del pipeline: 4 stages en orden, dependencias, condiciones de ejecución y los pasos críticos de cada stage.
-
-**Puntos críticos documentados:**
-- El script de `BuildFrontend` debe copiar el dist a wwwroot (el error más común)
-- El warm-up de `E2ETests` debe ir ANTES de `npm install`
-- Los screenshots deben publicarse con `condition: always()` (incluso si los tests fallan)
-
----
-
-## rules/devops.md — Reglas de Ramas y Work Items
-
-Documenta las reglas operativas: flujo de ramas, autenticación para git en contexto no interactivo, flujo de estados de work items.
-
-**Sección de diagnóstico de git push sin GCM:**
+**Git push en contexto no interactivo (sin Credential Manager):**
 
 ```bash
-# Cuando el Credential Manager falla silenciosamente:
-PAT=$(leer-del-config)
+# Cuando el Git Credential Manager falla silenciosamente:
 B64=$(echo -n ":$PAT" | base64 -w 0)
-git -c http.extraHeader="Authorization: Basic $B64" push origin branch
-# Verificar con la API que llegó: comparar objectId del remote vs commit local
+git -c http.extraHeader="Authorization: Basic $B64" push origin nombre-rama
+
+# Verificar que llegó al remote (comparar objectId):
+# Llamar a la API del gestor de repo para obtener el último commit de la rama
+# y compararlo con el hash local: git rev-parse HEAD
+```
+
+**Rama divergida (historia incompatible con el remote):**
+
+```bash
+# Cuando el remote tiene commits que no están en el local (ej: rama dejada por agente fallido):
+# 1. Verificar que la rama remota no tiene trabajo útil
+# 2. git push --force origin nombre-rama  — documentar el motivo en el commit/PR
 ```
 
 ---
 
-## Cómo Crear un Nuevo Agente
+## Cómo Agregar un Nuevo Agente
 
-### 1. Crear el archivo en `.claude/agents/nombre-agente.md`
-
-```markdown
----
-name: nombre-agente
-description: [Una frase precisa sobre CUÁNDO invocar este agente]
-model: sonnet
-color: blue
----
-
-Eres el [ROL] del equipo sintético [PROYECTO].
-[Contexto necesario: sistema de gestión, URLs, tokens relevantes]
-
-## Lo que NO hacés
-- [Prohibición 1]
-- [Prohibición 2]
-
-## Proceso
-
-**Paso 1 — [Nombre del paso]**
-[Instrucciones detalladas]
-
-**Paso 2 — [Nombre del paso]**
-[Instrucciones detalladas]
-
-## Formato de comentario al terminar
-[Plantilla exacta del mensaje de cierre]
-```
-
-### 2. Crear rules específicas si el agente necesita conocimiento técnico
-
-Si el agente necesita saber cómo funciona el backend, el frontend o el pipeline, crea o actualiza el archivo correspondiente en `.claude/rules/`.
-
-### 3. Agregar hooks en settings.json para enforcement
-
-Si el agente tiene restricciones que deben ser automáticas (no confiar en que seguirá las instrucciones), agregar el hook correspondiente.
-
-### 4. Documentar el rol en agents.md y CLAUDE.md
-
-Actualizar la tabla maestra de roles para que todos los agentes sepan qué puede y qué no puede hacer el nuevo agente.
+1. Crear `.claude/agents/nuevo-agente.md` con el frontmatter y las secciones obligatorias
+2. Actualizar la tabla de responsabilidades en `.claude/rules/agents.md`
+3. Actualizar el equipo en `CLAUDE.md`
+4. Si tiene restricciones críticas, agregar el hook correspondiente en `settings.json`
+5. Si necesita conocimiento técnico específico, crear o actualizar el archivo de rules correspondiente
 
 ---
 
 ## Anti-patrones a Evitar
 
-### Anti-patrón: Agente con demasiadas responsabilidades
+**Agente con demasiadas responsabilidades.** Un agente que implementa, revisa y despliega no tiene límites claros. Los límites son lo que hace funcionar el equipo sintético.
 
-Un agente que hace todo (crea backlog, implementa, revisa y despliega) no tiene límites claros y puede tomar decisiones que deberían requerir otro rol. Mantener los roles delgados.
+**Todo en CLAUDE.md sin separar por dominio.** Con todo en un archivo, cada agente carga contexto que no necesita y las reglas técnicas son difíciles de actualizar. Separar en `.claude/rules/`.
 
-### Anti-patrón: Reglas solo en CLAUDE.md sin separación por dominio
+**Reglas sin enforcement.** Si una regla es crítica (ej: no cerrar US sin QA), implementarla como hook en `settings.json`. Los agentes pueden ignorar instrucciones en contextos de alta complejidad; los hooks no.
 
-Con todo en un solo archivo, el contexto de cada agente es enorme y las reglas son difíciles de mantener. Separar por dominio en `.claude/rules/`.
+**code-review inventando requisitos.** Si el agente code-review exige campos o comportamientos que no están en CLAUDE.md ni en las US, está alucinando. La solución es tener el modelo canónico explícito en CLAUDE.md y la regla explícita en el archivo del agente: "No exigir lo que no está documentado".
 
-### Anti-patrón: Alucinaciones del code-review
+**Estado del sprint solo en memoria del agente.** Si el estado (qué US están activas, qué gates pasaron) vive solo en el contexto de la conversación, se pierde entre sesiones. Registrar los cambios de estado como comentarios en los work items de la herramienta de gestión — son el log persistente del sprint.
 
-Si el code-review exige campos o comportamientos no documentados en CLAUDE.md ni en las US, está inventando requisitos. La solución es tener el modelo de datos canónico en CLAUDE.md y documentar explícitamente qué puede y qué no puede exigir el code-review.
-
-### Anti-patrón: Hooks demasiado agresivos
-
-Si un hook bloquea operaciones legítimas, los agentes no pueden trabajar. Los hooks deben ser quirúrgicos: bloquear solo la operación específica prohibida, no categorías enteras de herramientas.
-
-### Anti-patrón: Estado del sprint solo en la memoria del agente
-
-Si el estado del sprint (qué US están activas, qué gates pasaron) vive solo en el contexto de conversación del agente, se pierde entre sesiones. Usar un archivo de estado persistente (`state.json`) actualizado por hooks.
+**Hooks demasiado agresivos.** Un hook que bloquea categorías enteras de herramientas rompe el flujo. Los hooks deben ser quirúrgicos: bloquear la operación específica prohibida, dejar pasar todo lo demás.

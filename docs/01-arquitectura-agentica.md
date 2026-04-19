@@ -1,159 +1,163 @@
 # Arquitectura Agéntica — Referencia para Proyectos
 
-Este documento describe cómo organizar un proyecto de software para que sea ejecutado por un **equipo sintético de agentes IA especializados**. Está basado en la estructura de MiniTask-Demo-v3 y sirve como plantilla reutilizable.
+Cómo organizar un proyecto de software para que sea ejecutado por un equipo sintético de agentes IA especializados. Sirve como plantilla reutilizable para cualquier proyecto.
 
 ---
 
 ## Concepto: Equipo Sintético
 
-Un equipo sintético reemplaza los roles humanos de un sprint de desarrollo con agentes IA, cada uno con responsabilidades claramente delimitadas. La clave es que **ningún agente puede invadir el territorio de otro**, y las reglas se aplican de forma automática mediante hooks.
+Un equipo sintético reemplaza los roles humanos de un sprint con agentes IA, cada uno con responsabilidades claramente delimitadas. La clave es que **ningún agente puede invadir el territorio de otro**, y las reglas se aplican automáticamente mediante hooks — no por buena voluntad.
 
-### Flujo de trabajo completo
+### Flujo de trabajo por sprint
 
 ```
 Backlog  →  Implementación  →  Code Review  →  CI/CD  →  QA  →  Cierre
 ```
 
-Nadie ejecuta trabajo manualmente. El supervisor verifica; los demás construyen.
+### Roles recomendados
+
+| Agente | Analogía humana | Responsabilidad | NO puede |
+|--------|----------------|----------------|---------|
+| `po-analista` | Product Owner | Define US con criterios Dado/Cuando/Entonces, crea jerarquía en la herramienta de gestión | Crear US sin Epic/Feature padre |
+| `dev-agent` | Full-Stack Developer | Implementa en `feature/*`, unit tests, E2E tests | Commitear a main/develop; cerrar US |
+| `code-review` | Tech Lead | Revisa PR contra checklist, vota Approved/Rejected | Exigir campos no documentados en CLAUDE.md |
+| `qa-tester` | QA Engineer | Ejecuta E2E contra producción, adjunta evidencia | Cerrar US |
+| `supervisor` | Engineering Manager | Verifica gates con herramientas, cierra US y sprint | Ejecutar trabajo de otro agente |
+
+### Reglas del supervisor
+
+- Nunca ejecuta trabajo de otro agente — solo verifica
+- Verifica siempre con herramientas, nunca asume
+- Es el **único** que puede marcar US como `Closed`
+- Puede sobreescribir un voto de code-review documentando el motivo
 
 ---
 
-## Roles del Equipo
-
-| Agente | Analogía humana | Responsabilidad principal |
-|--------|----------------|--------------------------|
-| `po-analista` | Product Owner | Define historias de usuario con criterios Dado/Cuando/Entonces |
-| `dev-agent` | Full-Stack Developer | Implementa código, unit tests y E2E en `feature/*` |
-| `code-review` | Tech Lead / Senior Dev | Revisa PR contra checklist, vota Approved/Rejected |
-| `qa-tester` | QA Engineer | Ejecuta E2E contra producción, adjunta evidencia |
-| `supervisor` | Engineering Manager | Verifica gates, cierra US y sprint — el único con ese poder |
-
-### Regla del supervisor
-
-- Nunca ejecuta trabajo de otro agente
-- Verifica con herramientas, nunca asume
-- Es el único que puede marcar US como `Closed`
-- Puede sobreescribir un voto de code-review (documentando el motivo)
-
----
-
-## Estructura de Archivos Agéntica
+## Estructura de Archivos
 
 ```
 proyecto/
-├── CLAUDE.md                        ← Fuente de verdad del proyecto
+├── CLAUDE.md                        ← Constitución del equipo (fuente de verdad)
 ├── .claude/
 │   ├── settings.json                ← Hooks automáticos de enforcement
-│   ├── settings.local.json          ← Permisos de sesión (no commitear)
+│   ├── settings.local.json          ← Permisos locales de sesión (no commitear)
 │   ├── agents/                      ← Instrucciones por agente
 │   │   ├── code-review.md
-│   │   └── po-analista.md
-│   └── rules/                       ← Reglas por dominio técnico
-│       ├── agents.md                ← Responsabilidades y formatos
+│   │   ├── po-analista.md
+│   │   └── [otros agentes].md
+│   └── rules/                       ← Reglas técnicas por dominio
+│       ├── agents.md                ← Tabla de responsabilidades y formatos
+│       ├── user-stories.md          ← US de todos los sprints (fuente de verdad)
 │       ├── backend.md
 │       ├── frontend.md
 │       ├── testing.md
 │       ├── pipeline.md
-│       ├── devops.md
-│       └── user-stories.md          ← Fuente de verdad de US
-└── dashboard/                       ← Panel de control visual (opcional)
-    ├── public/state.json            ← Estado global (actualizado por hooks)
-    └── scripts/update-state.ps1    ← Script que invocan los hooks
+│       └── devops.md
+└── [código del proyecto]
 ```
+
+**Separación clave:** `agents/` contiene instrucciones de *rol* (quién soy, qué hago). `rules/` contiene restricciones *técnicas* por dominio (cómo funciona el stack). Un agente puede necesitar leer varias rules; las rules son reutilizables entre agentes.
 
 ---
 
-## CLAUDE.md — La Fuente de Verdad
+## CLAUDE.md — La Constitución del Equipo
 
-El archivo `CLAUDE.md` en la raíz del proyecto es la **constitución del equipo**. Todo lo que los agentes necesitan saber está aquí o referenciado desde aquí. Incluye:
+El archivo `CLAUDE.md` en la raíz es lo primero que lee todo agente. Es la fuente de verdad del proyecto. Si hay contradicción entre CLAUDE.md y cualquier otro archivo, CLAUDE.md gana.
 
-### Secciones obligatorias en CLAUDE.md
+### Secciones obligatorias
 
 ```markdown
 ## El Equipo Sintético
-Tabla de roles, herramientas y responsabilidades
+Tabla: Agente | Rol | Herramientas | Lo que NO puede hacer
 
 ## Flujo de trabajo por sprint
-Diagrama: GATE 0 → po-analista → GATE 1 → dev-agent → code-review → GATE 2 → CI/CD → GATE 3 → qa-tester → GATE FINAL
+Diagrama con los gates: GATE 0 → agente → GATE 1 → agente → ... → GATE FINAL
 
 ## Identidad del Proyecto
-- Organización / proyecto en la herramienta de gestión
-- Nombres de branches: main | develop
+- Herramienta de gestión (Azure DevOps, Jira, Linear, etc.) + organización/proyecto
+- Branch principal y branch de desarrollo
 - URL de producción
-- Service connections
+- Nombres de service connections / tokens necesarios
 
 ## Stack Técnico
-Backend, frontend, base de datos, tests, CI/CD
+Backend, frontend, base de datos, tests, CI/CD — con versiones
 
 ## Estructura de Archivos
-Árbol de directorios esperado
+Árbol de directorios esperado del proyecto
 
 ## Modelo de Datos — Fuente de Verdad
-Definición EXACTA del modelo (campos, tipos, valores válidos)
-> ⚠️ Nunca agregar campos sin una US que lo justifique
+Definición EXACTA: campos, tipos, valores válidos, defaults
+⚠️ Nunca agregar campos sin una US que lo justifique
 
 ## User Stories — Planificación de Sprints
-Tabla: Sprint | Feature | US | SP | Estado
+Tabla resumen: Sprint | Feature | US | SP | Estado
+(El detalle va en .claude/rules/user-stories.md)
 
-## Phase Gates — checklist verificable
-GATE 0 → GATE 1 → GATE 2 → GATE 3 → GATE FINAL
+## Phase Gates — checklists verificables
+Uno por gate, con criterios que se pueden comprobar con herramientas
 
 ## Flujo de Estados de Work Items
-New → Active → Resolved → Closed (con quién hace cada transición)
+New → Active → Resolved → Closed
+Con qué agente hace cada transición
 
 ## Diagnóstico Rápido
 Tabla: Síntoma | Causa | Solución
+(Acumular aquí los problemas descubiertos durante el proyecto)
 ```
 
-### Principio del modelo canónico
+### El modelo canónico — principio crítico
 
-El modelo de datos en `CLAUDE.md` es la **referencia definitiva**. Los agentes (especialmente code-review) no pueden exigir campos que no estén documentados aquí. Si un agente marca como MUST/BLOCKER la ausencia de un campo no documentado, el supervisor puede sobreescribir ese veredicto.
+El modelo de datos documentado en CLAUDE.md es **definitivo**. El agente code-review no puede exigir campos que no estén aquí. Si lo hace, está alucinando y el supervisor puede sobreescribir el veredicto. Documentar esto explícitamente en CLAUDE.md evita ciclos de rechazo injustificado.
 
 ---
 
 ## Phase Gates — Sistema de Control
 
-Los gates son puntos de verificación que el supervisor comprueba con herramientas antes de autorizar el avance al siguiente paso. Nunca se asumen — siempre se verifican.
+Los gates son puntos de no-retorno que el supervisor verifica con herramientas antes de autorizar el avance. **Nunca se asumen — siempre se verifican.**
 
 ### GATE 0 — Prerequisites
 
 ```
-[ ] Infraestructura corriendo (app service, base de datos)
-[ ] Integración de herramientas lista (service connections, tokens)
+[ ] Infraestructura corriendo (servidor, base de datos, servicios externos)
+[ ] Integraciones listas (tokens, service connections, permisos)
 [ ] Branches main y develop existen
 [ ] Sprint creado en la herramienta de gestión
 ```
+
+**Bloqueo:** Sin infraestructura, no hay nada que hacer. El supervisor resuelve antes de convocar al po-analista.
 
 ### GATE 1 — Backlog listo
 
 ```
 [ ] Epic creado con descripción
-[ ] Features vinculadas al Epic
+[ ] Features vinculadas al Epic (parent = Epic ID) — verificar el vínculo
 [ ] US del sprint vinculadas a Feature con criterios Dado/Cuando/Entonces
-[ ] Story Points asignados
-[ ] Comentario del po-analista con IDs de todos los work items
+[ ] Story Points asignados a cada US
+[ ] Comentario del po-analista con todos los IDs generados
 ```
 
-**BLOQUEO:** No avanzar sin jerarquía Epic → Feature → US completa.
+**Bloqueo:** No avanzar sin jerarquía Epic → Feature → US completa y verificada.
 
 ### GATE 2 — Código revisado y aprobado
 
 ```
-[ ] Rama feature/* con todos los archivos esperados
-[ ] Tests E2E presentes (smoke.spec.ts) — el hook lo verifica antes de crear el PR
+[ ] Rama feature/* con todos los archivos del sprint
+[ ] Tests E2E presentes — el hook verifica esto antes de permitir el PR
 [ ] PR desde feature/* → develop mergeado
 [ ] Vote Approved del code-review
 [ ] Pipeline de CI en develop: verde
 [ ] US del sprint en estado Resolved
 ```
 
+**Bloqueo:** Sin aprobación del code-review, el código no llega a main.
+
 ### GATE 3 — Deploy exitoso
 
 ```
 [ ] Pipeline en main: todos los stages verdes
-[ ] Health endpoint → HTTP 200
-[ ] Frontend visible en URL de producción
-[ ] API respondiendo correctamente
+[ ] Health endpoint responde HTTP 200
+[ ] Frontend accesible en URL de producción
+[ ] API respondiendo en producción
 ```
 
 ### GATE FINAL — QA y cierre
@@ -162,8 +166,8 @@ Los gates son puntos de verificación que el supervisor comprueba con herramient
 [ ] Test Plan con todos los TCs en la herramienta de gestión
 [ ] Todos los TCs con resultado Passed
 [ ] Test Run con resumen adjunto
-[ ] Screenshots como artefacto del pipeline
-[ ] Todas las US en estado Closed (solo supervisor puede)
+[ ] Evidencia (screenshots, logs) como artefacto del pipeline
+[ ] Todas las US en estado Closed — solo el supervisor puede hacer esto
 [ ] Sprint cerrado
 ```
 
@@ -178,14 +182,16 @@ New → Active → Resolved → Closed
 | Transición | Agente | Cuándo |
 |-----------|--------|--------|
 | New → Active | dev-agent | Al iniciar implementación |
-| Active → Resolved | code-review | Al aprobar el PR y mergearlo |
-| Resolved → Closed | **Solo supervisor** | Tras QA Passed confirmado |
+| Active → Resolved | code-review | Al aprobar y mergear el PR |
+| Resolved → **Closed** | **Solo supervisor** | Tras QA Passed confirmado |
+
+Este flujo se **enforce con un hook** en `settings.json` — no basta con documentarlo.
 
 ---
 
-## Formatos de Comunicación — Estandarizados por Agente
+## Formatos de Comunicación Estandarizados
 
-Cada agente usa un formato de comentario estándar para facilitar el seguimiento.
+Los formatos estandarizados permiten que el supervisor y cualquier sistema de seguimiento pueda parsear el estado del sprint sin ambigüedad.
 
 **po-analista** (al terminar el backlog):
 ```
@@ -200,7 +206,7 @@ US: [US-01: XXXX] ... [US-0N: XXXX]
 🔵 Iniciando implementación.
    Rama: feature/[nombre]
    Cubre: US-XX a US-XX (sprint N)
-   Archivos a crear: [lista COMPLETA incluyendo tests E2E]
+   Archivos a crear: [lista COMPLETA — incluyendo tests E2E]
 ```
 
 **dev-agent** (al completar):
@@ -208,7 +214,7 @@ US: [US-01: XXXX] ... [US-0N: XXXX]
 ✅ Implementación completada.
    PR: [link]
    Tests unitarios: N creados, todos en verde
-   Tests E2E: smoke.spec.ts creado con N specs
+   Tests E2E: [archivo].spec.ts creado con N specs
    Endpoints/componentes: [lista]
 ```
 
@@ -216,9 +222,14 @@ US: [US-01: XXXX] ... [US-0N: XXXX]
 ```
 ✅ Code Review APROBADO.
    [✓] Cada item del checklist marcado
-   ✅ Tests E2E presentes
-   ✅ playwright.config.ts con screenshot: 'on'
    PR mergeado. Listo para QA.
+```
+
+**qa-tester** (al terminar):
+```
+🟢 QA PASSED. N/N TCs Passed.
+   Test Run ID: XXXX | Screenshots: artefacto [nombre] en Build #XXXX
+   API verificada en: [URL de producción]
 ```
 
 **supervisor** (en cada gate):
@@ -229,28 +240,17 @@ US: [US-01: XXXX] ... [US-0N: XXXX]
 
 ---
 
-## Cómo Adaptar Esta Arquitectura a Otro Proyecto
+## Checklist para Arrancar un Proyecto Nuevo
 
-### 1. Crear CLAUDE.md con las secciones obligatorias
-
-Define el equipo, el stack, el modelo de datos canónico, los gates y el flujo de estados. Este archivo es la constitución — todos los agentes lo leen primero.
-
-### 2. Crear `.claude/agents/` con las instrucciones de cada agente
-
-Cada archivo `.md` en esta carpeta define:
-- Rol y responsabilidades
-- Lo que NO puede hacer
-- Proceso paso a paso
-- Formato de comentarios esperado
-
-### 3. Crear `.claude/rules/` por dominio técnico
-
-Separa las reglas técnicas por área: backend, frontend, testing, pipeline, devops, user-stories. Esto permite que cada agente lea solo lo que necesita.
-
-### 4. Configurar `.claude/settings.json` con hooks
-
-Los hooks son el mecanismo de enforcement automático. Ver `docs/02-hooks-y-enforcement.md` para la referencia completa.
-
-### 5. Definir los gates y sus checklists
-
-Cada gate debe tener criterios verificables con herramientas, no con intuición. El supervisor los verifica uno a uno.
+```
+[ ] Crear CLAUDE.md con todas las secciones obligatorias
+[ ] Definir el modelo de datos canónico en CLAUDE.md
+[ ] Crear .claude/agents/ con un .md por cada agente del equipo
+[ ] Crear .claude/rules/ con un .md por cada dominio técnico
+[ ] Escribir las US en .claude/rules/user-stories.md con formato Dado/Cuando/Entonces
+[ ] Configurar .claude/settings.json con los hooks de enforcement
+[ ] Agregar settings.local.json al .gitignore
+[ ] Definir los gates con checklists verificables con herramientas
+[ ] Documentar el flujo de estados de work items con quién hace cada transición
+[ ] Establecer los formatos de comunicación de cada agente
+```
